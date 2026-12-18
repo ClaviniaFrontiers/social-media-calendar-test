@@ -196,6 +196,89 @@ input {
   opacity: 0.92;
 }
 
+.config-menu-wrap {
+  position: relative;
+}
+
+.config-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+  color: var(--cm-dark);
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.config-btn:hover {
+  background: var(--cm-white);
+  border-color: var(--cm-purple);
+  color: var(--cm-purple);
+}
+
+.config-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  background: var(--cm-white);
+  border: 1px solid var(--cm-border);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(7, 8, 14, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+
+.config-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cm-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.config-item:hover {
+  background: var(--cm-surface);
+  color: var(--cm-purple);
+}
+
+.sr-only-input {
+  display: none;
+}
+
+.toast-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  background: var(--cm-dark);
+  color: var(--cm-white);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 10px 28px rgba(7, 8, 14, 0.22);
+}
+
+.toast-banner.is-error {
+  background: #b71c1c;
+}
+
 .toolbar-filters {
   display: flex;
   flex-wrap: wrap;

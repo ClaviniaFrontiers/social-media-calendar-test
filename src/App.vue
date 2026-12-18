@@ -20,6 +20,11 @@ import type {
   EventCategory,
   NoteColorId,
 } from "./types/calendar";
+import {
+  mergeNotes,
+  parseNotesJson,
+  serializeNotesJson,
+} from "./utils/notesTransfer";
 
 type ViewMode = "single" | "all";
 
@@ -48,6 +53,71 @@ const editingNoteId = ref<string | null>(null);
 const editingNoteText = ref<string>("");
 const editingNoteColor = ref<NoteColorId>(DEFAULT_NOTE_COLOR);
 const editNoteInputRef = ref<HTMLInputElement | null>(null);
+
+const isConfigOpen = ref<boolean>(false);
+const configMenuRef = ref<HTMLElement | null>(null);
+const importInputRef = ref<HTMLInputElement | null>(null);
+const toastMessage = ref<{ text: string; isError?: boolean } | null>(null);
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function showToast(text: string, isError = false): void {
+  toastMessage.value = { text, isError };
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastMessage.value = null;
+  }, 3500);
+}
+
+function exportNotesJson(): void {
+  isConfigOpen.value = false;
+  const content = serializeNotesJson(customNotes.value);
+  const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `carinae-calendario-${CALENDAR_YEAR}-notas.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exportadas ${customNotes.value.length} notas en JSON.`);
+}
+
+function triggerImportJson(): void {
+  isConfigOpen.value = false;
+  importInputRef.value?.click();
+}
+
+async function handleImportFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+
+  try {
+    const raw = await file.text();
+    const { notes, error } = parseNotesJson(raw);
+    if (error) {
+      showToast(error, true);
+      return;
+    }
+    const { merged, addedCount } = mergeNotes(customNotes.value, notes);
+    customNotes.value = merged;
+    showToast(
+      addedCount > 0
+        ? `Importadas ${addedCount} notas nuevas.`
+        : "Todas las notas del archivo ya existían."
+    );
+  } catch {
+    showToast("No se pudo leer el archivo seleccionado.", true);
+  }
+}
+
+function handleDocumentClick(event: MouseEvent): void {
+  if (!isConfigOpen.value) return;
+  const target = event.target as Node | null;
+  if (configMenuRef.value && target && !configMenuRef.value.contains(target)) {
+    isConfigOpen.value = false;
+  }
+}
 
 function loadNotes(): CustomNote[] {
   try {
@@ -275,9 +345,15 @@ function formatReadableDate(iso: string): string {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape" && selectedDate.value) {
-    closeDayModal();
-    return;
+  if (event.key === "Escape") {
+    if (isConfigOpen.value) {
+      isConfigOpen.value = false;
+      return;
+    }
+    if (selectedDate.value) {
+      closeDayModal();
+      return;
+    }
   }
   if (selectedDate.value || viewMode.value !== "single") return;
   const tag = (event.target as HTMLElement | null)?.tagName;
@@ -289,10 +365,13 @@ function handleKeydown(event: KeyboardEvent): void {
 
 onMounted(() => {
   window.addEventListener("keydown", handleKeydown);
+  document.addEventListener("click", handleDocumentClick);
 });
 
 onUnmounted(() => {
   window.removeEventListener("keydown", handleKeydown);
+  document.removeEventListener("click", handleDocumentClick);
+  if (toastTimer) clearTimeout(toastTimer);
 });
 </script>
 
@@ -379,6 +458,51 @@ onUnmounted(() => {
           >
             Exportar PDF (A4)
           </button>
+        </div>
+
+        <div ref="configMenuRef" class="config-menu-wrap">
+          <button
+            type="button"
+            class="config-btn"
+            :aria-expanded="isConfigOpen"
+            aria-haspopup="menu"
+            title="Configuración: exportar o importar notas JSON"
+            aria-label="Configuración"
+            @click="isConfigOpen = !isConfigOpen"
+          >
+            ⚙
+          </button>
+
+          <div
+            v-if="isConfigOpen"
+            class="config-dropdown"
+            role="menu"
+          >
+            <button
+              type="button"
+              class="config-item"
+              role="menuitem"
+              @click="exportNotesJson"
+            >
+              Exportar notas (JSON)
+            </button>
+            <button
+              type="button"
+              class="config-item"
+              role="menuitem"
+              @click="triggerImportJson"
+            >
+              Importar notas (JSON)
+            </button>
+          </div>
+
+          <input
+            ref="importInputRef"
+            type="file"
+            accept=".json,application/json"
+            class="sr-only-input"
+            @change="handleImportFile"
+          />
         </div>
       </div>
 
@@ -750,6 +874,15 @@ onUnmounted(() => {
           </p>
         </div>
       </div>
+    </div>
+    <div
+      v-if="toastMessage"
+      class="toast-banner no-print"
+      :class="{ 'is-error': toastMessage.isError }"
+      role="status"
+      aria-live="polite"
+    >
+      {{ toastMessage.text }}
     </div>
   </div>
 </template>
