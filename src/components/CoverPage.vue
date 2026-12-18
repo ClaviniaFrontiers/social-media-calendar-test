@@ -13,7 +13,7 @@ defineProps<{
     <div class="cover-inner">
       <header class="cover-header">
         <img
-          src="/carinae-logo.png"
+          src="../assets/carinae-logo.png"
           alt="Carinae Media"
           class="cover-logo"
         />

@@ -302,7 +302,7 @@ onUnmounted(() => {
       <div class="toolbar-top">
         <div class="toolbar-brand">
           <img
-            src="/carinae-logo.png"
+            src="./assets/carinae-logo.png"
             alt="Carinae Media"
             class="toolbar-logo"
           />
@@ -427,6 +427,38 @@ onUnmounted(() => {
             Limpiar filtros
           </button>
         </div>
+      </div>
+      <div class="mobile-month-bar no-print" aria-label="Navegación de meses">
+        <button
+          type="button"
+          class="mobile-nav-arrow"
+          :disabled="!hasPrevMonth"
+          aria-label="Mes anterior"
+          @click="goPrevMonth"
+        >
+          ‹
+        </button>
+        <div class="mobile-month-strip">
+          <button
+            v-for="m in MONTHS_2027"
+            :key="`strip-${m.index}`"
+            type="button"
+            class="mobile-month-pill"
+            :class="{ 'is-active': selectedMonthIndex === m.index }"
+            @click="selectMonth(m.index)"
+          >
+            {{ m.name.slice(0, 3) }}
+          </button>
+        </div>
+        <button
+          type="button"
+          class="mobile-nav-arrow"
+          :disabled="!hasNextMonth"
+          aria-label="Mes siguiente"
+          @click="goNextMonth"
+        >
+          ›
+        </button>
       </div>
     </header>
 
